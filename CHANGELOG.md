@@ -8,6 +8,21 @@ The format is based on [Keep a Changelog][], and this project adheres to
 [keep a changelog]: https://keepachangelog.com/en/1.0.0/
 [semantic versioning]: https://semver.org/spec/v2.0.0.html
 
+## Unreleased
+
+### Performance
+
+- Speed up `dso compile-config`: each `params.in.yaml` is now parsed and merged only once instead of once per
+  child config, compiled jinja templates are cached, and parent configs are looked up in constant time. The
+  generated `params.yaml` files are unchanged.
+  ([#77](https://github.com/Boehringer-Ingelheim/dso/issues/77))
+
+### Fixes
+
+- Write `params.yaml` atomically (temporary file + rename), such that concurrently running stages can never
+  read a partially written file. File permissions are preserved as before.
+  ([#77](https://github.com/Boehringer-Ingelheim/dso/issues/77))
+
 ## v1.1.3
 
 ### Fixes
