@@ -301,31 +301,53 @@ def compile_all_configs(paths: Sequence[Path]):
     # we are only emitting one warning for each (file path, source yaml file path)
     missing_path_warnings: set[tuple[Path, Path]] = set()
 
+    def load_docs(config: Path) -> list:
+        with config.open() as f:
+            return _load_yaml_with_auto_adjusting_paths(f, missing_path_warnings, relative=use_relative_paths)
+
+    # Nearest parent config of each config (None for the top-level config)
+    parent_of: dict[Path, Path | None] = {}
+    for config in all_configs:
+        parent_configs = _get_parent_configs(config, all_configs)
+        parent_of[config] = parent_configs[-2] if len(parent_configs) > 1 else None
+    has_children = {p for p in parent_of.values() if p is not None}
+
     # Merged (but not yet interpolated) result for each config, including all of its parents.
     # Children are merged onto the result of their parent such that each file is parsed and merged only once.
+    # hiyapyco deep-copies both sides when merging two documents, so the parent's result is not modified.
     merged: dict[Path, Any] = {}
+    # hiyapyco does *not* copy a document if it is the only (non-null) document in the chain of configs. To produce
+    # exactly the same output (e.g. YAML merge keys referencing an anchor), we need to know if a merged result is
+    # still such a parsed document. We keep a reference to each parsed document, such that ids are not reused.
+    parsed_docs: dict[int, tuple[Any, Path, int]] = {}
 
     with _cached_jinja_templates():
         # Process parents before their children
         for config in sorted(all_configs, key=lambda x: (len(x.parts), x)):
-            parent_configs = _get_parent_configs(config, all_configs)
-            parent_merged = merged[parent_configs[-2]] if len(parent_configs) > 1 else None
+            parent = parent_of[config]
+            parent_merged = None if parent is None else merged[parent]
+            docs = load_docs(config)
+            for i, doc in enumerate(docs):
+                if isinstance(doc, dict | list):
+                    parsed_docs[id(doc)] = (doc, config, i)
             # hiyapyco gives precedence to documents later in the list
-            base_docs = [] if parent_merged is None else [deepcopy(parent_merged)]
+            all_docs = docs if parent_merged is None else [parent_merged, *docs]
 
             with _destination(config.parent):
-                merged[config] = _load_config(
-                    config,
-                    lambda stream, base_docs=base_docs: (
-                        base_docs
-                        + _load_yaml_with_auto_adjusting_paths(
-                            stream, missing_path_warnings=missing_path_warnings, relative=use_relative_paths
-                        )
-                    ),
-                    interpolate=False,
-                )
-                # interpolate a copy to keep the merged result unchanged for the children
-                conf = _load_config(config, lambda stream, config=config: [deepcopy(merged[config])], interpolate=True)
+                merged[config] = _load_config(config, lambda _, all_docs=all_docs: all_docs, interpolate=False)
+
+                # hiyapyco interpolates in-place. Unless no other config depends on the merged result anymore,
+                # we need to interpolate a copy.
+                to_interpolate = merged[config]
+                if config in has_children or (parent is not None and to_interpolate is parent_merged):
+                    doc, source_config, doc_idx = parsed_docs.get(id(to_interpolate), (None, None, None))
+                    if doc is to_interpolate and source_config is not None:
+                        # load the document again instead of copying it, because deepcopy does not preserve
+                        # references to anchors for merge keys.
+                        to_interpolate = load_docs(source_config)[doc_idx]
+                    else:
+                        to_interpolate = deepcopy(to_interpolate)
+                conf = _load_config(config, lambda _, doc=to_interpolate: [doc], interpolate=True)
 
                 # an empty configuration should actually be an empty dictionary.
                 if conf is None:
