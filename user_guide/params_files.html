@@ -59,7 +59,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=8c11c542"></script>
+    <script src="../_static/documentation_options.js?v=7f966f11"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -75,7 +75,7 @@
     <link rel="prev" title="Project and stage templates" href="templates.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.dev1+gf4d432a7b" />
+  <meta name="docsearch:version" content="0.1.dev1+g655efaf18" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -459,6 +459,8 @@ Using <code class="docutils literal notranslate"><span class="pre">dso</span> <s
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">params.yaml</span></code> files are not tracked by git. Never modify a <code class="docutils literal notranslate"><span class="pre">params.yaml</span></code> file by hand, it will be overwritten.
 In folders without a <code class="docutils literal notranslate"><span class="pre">params.in.yaml</span></code> file, no <code class="docutils literal notranslate"><span class="pre">params.yaml</span></code> file will be generated.</p>
+<p>When searching for <code class="docutils literal notranslate"><span class="pre">params.in.yaml</span></code> files, <code class="docutils literal notranslate"><span class="pre">dso</span></code> does not follow symlinked directories and skips directories that
+only contain tool data, such as <code class="docutils literal notranslate"><span class="pre">.git</span></code>, <code class="docutils literal notranslate"><span class="pre">.dvc</span></code>, <code class="docutils literal notranslate"><span class="pre">.venv</span></code>, <code class="docutils literal notranslate"><span class="pre">.pixi</span></code>, <code class="docutils literal notranslate"><span class="pre">node_modules</span></code> or <code class="docutils literal notranslate"><span class="pre">__pycache__</span></code>.</p>
 </section>
 <section id="inheritance">
 <h2>Inheritance<a class="headerlink" href="#inheritance" title="Link to this heading">#</a></h2>
