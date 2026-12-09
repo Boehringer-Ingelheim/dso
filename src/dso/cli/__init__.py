@@ -14,7 +14,7 @@ from rich.prompt import Confirm
 from ruamel.yaml import YAML
 
 from dso._logging import log
-from dso._metadata import __version__
+from dso._metadata import PACKAGE_NAME
 from dso._mv import increment_prefixes, mv
 from dso._templates import get_instantiate_template_help_text, instantiate_with_repo, prompt_for_template_params
 from dso._util import get_project_root
@@ -232,7 +232,7 @@ def dso_watermark(input_image, output_image, text, **kwargs):
     default=bool(int(os.environ.get("DSO_VERBOSE", 0))),
     is_flag=True,
 )
-@click.version_option(version=__version__, prog_name="dso")
+@click.version_option(package_name=PACKAGE_NAME, prog_name="dso")
 def dso(quiet: int, verbose: bool):
     """Root command"""
     if quiet >= 2:

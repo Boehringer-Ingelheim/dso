@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog][], and this project adheres to
 [keep a changelog]: https://keepachangelog.com/en/1.0.0/
 [semantic versioning]: https://semver.org/spec/v2.0.0.html
 
+## Unreleased
+
+### Performance
+
+- Import `importlib.metadata` and the Python API lazily to reduce the startup time of the `dso` CLI and of
+  `import dso` ([#77](https://github.com/Boehringer-Ingelheim/dso/issues/77))
+
 ## v1.1.3
 
 ### Fixes
