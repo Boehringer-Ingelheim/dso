@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tomllib
-from collections.abc import Sequence
+from collections.abc import Collection, Iterable, Sequence
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from functools import cache
 from os import environ
 from pathlib import Path
@@ -107,6 +109,86 @@ def git_list_files(dir: Path) -> list[Path]:
     if res.returncode:
         sys.exit(res.returncode)
     return [dir / Path(p) for p in res.stdout.decode("utf-8").strip().split("\n")]
+
+
+SKIP_DIRS = frozenset(
+    {
+        ".git",
+        ".dvc",
+        ".venv",
+        ".pixi",
+        ".tox",
+        ".nox",
+        ".snakemake",
+        "node_modules",
+        "__pycache__",
+        ".mypy_cache",
+        ".pytest_cache",
+        ".ruff_cache",
+        ".ipynb_checkpoints",
+        ".Rproj.user",
+        ".nextflow",
+    }
+)
+"""Directories that are never searched for config files, because they only contain tool data (e.g. virtual
+environments or caches). Skipping them makes a big difference on network file systems."""
+
+
+def find_files(
+    roots: Iterable[Path], filename: str, *, skip_dirs: Collection[str] = SKIP_DIRS, max_workers: int = 16
+) -> list[Path]:
+    """
+    Recursively find all files named `filename` in the `roots` directories.
+
+    Directories are scanned in parallel using a thread pool. On network file systems, the walk is limited by
+    the round trip per directory rather than by CPU, so parallel scanning is much faster than a sequential walk.
+    Symlinks to directories are not followed and directories whose name is in `skip_dirs` are not descended into.
+
+    Parameters
+    ----------
+    roots
+        Directories to search
+    filename
+        Name of the files to find
+    skip_dirs
+        Names of directories to skip
+    max_workers
+        Number of threads to use for scanning directories
+
+    Returns
+    -------
+    Sorted list of paths to all matching files
+    """
+
+    def scan(directory: str) -> tuple[list[Path], list[str]]:
+        files, subdirs = [], []
+        try:
+            with os.scandir(directory) as it:
+                for entry in it:
+                    try:
+                        is_dir = entry.is_dir(follow_symlinks=False)
+                    except OSError:
+                        continue
+                    if is_dir:
+                        if entry.name not in skip_dirs:
+                            subdirs.append(entry.path)
+                    elif entry.name == filename:
+                        files.append(Path(entry.path))
+        except OSError:
+            # same behavior as `Path.glob`: ignore directories that cannot be read
+            pass
+        return files, subdirs
+
+    result: set[Path] = set()
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        pending = {executor.submit(scan, str(root)) for root in set(roots)}
+        while pending:
+            done, pending = wait(pending, return_when=FIRST_COMPLETED)
+            for future in done:
+                files, subdirs = future.result()
+                result.update(files)
+                pending.update(executor.submit(scan, d) for d in subdirs)
+    return sorted(result)
 
 
 @cache

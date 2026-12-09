@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog][], and this project adheres to
 [keep a changelog]: https://keepachangelog.com/en/1.0.0/
 [semantic versioning]: https://semver.org/spec/v2.0.0.html
 
+## Unreleased
+
+### Performance
+
+- Faster discovery of `params.in.yaml` files in `dso compile-config`: directories are scanned in parallel and
+  tool/cache directories (e.g. `.git`, `.dvc`, `.venv`, `node_modules`) are skipped. Symlinked directories are
+  not followed. This is particularly noticeable on network file systems.
+  ([#77](https://github.com/Boehringer-Ingelheim/dso/issues/77))
+
 ## v1.1.3
 
 ### Fixes

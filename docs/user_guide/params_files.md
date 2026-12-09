@@ -21,6 +21,9 @@ dso compile-config
 `params.yaml` files are not tracked by git. Never modify a `params.yaml` file by hand, it will be overwritten.
 In folders without a `params.in.yaml` file, no `params.yaml` file will be generated.
 
+When searching for `params.in.yaml` files, `dso` does not follow symlinked directories and skips directories that
+only contain tool data, such as `.git`, `.dvc`, `.venv`, `.pixi`, `node_modules` or `__pycache__`.
+
 ## Inheritance
 
 The following diagram displays the inheritance of configurations:

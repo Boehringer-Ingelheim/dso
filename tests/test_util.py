@@ -3,6 +3,7 @@ import pytest
 from dso._util import (
     _read_dot_dso_json,
     _update_dot_dso_json,
+    find_files,
     find_in_parent,
     get_dso_config_from_pyproject_toml,
     git_list_files,
@@ -84,4 +85,42 @@ def test_git_list_files(dso_project):
             "params.in.yaml",
             "pyproject.toml",
         ]
+    ]
+
+
+def test_find_files(tmp_path):
+    for x in [
+        "params.in.yaml",
+        "A/params.in.yaml",
+        "A/B/C/params.in.yaml",
+        "D/params.in.yaml/not_a_file.txt",
+        "E/other.yaml",
+        ".hidden/params.in.yaml",
+        ".venv/lib/params.in.yaml",
+        "A/.dvc/params.in.yaml",
+        "A/node_modules/x/params.in.yaml",
+        "outside/params.in.yaml",
+    ]:
+        (tmp_path / x).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / x).touch()
+    proj = tmp_path
+    (proj / "A" / "symlinked_dir").symlink_to(proj / "outside")
+    (proj / "E" / "params.in.yaml").symlink_to(proj / "A" / "params.in.yaml")
+
+    expected = [
+        proj / x
+        for x in [
+            ".hidden/params.in.yaml",
+            "A/B/C/params.in.yaml",
+            "A/params.in.yaml",
+            "E/params.in.yaml",
+            "outside/params.in.yaml",
+            "params.in.yaml",
+        ]
+    ]
+    assert find_files([proj], "params.in.yaml") == expected
+    # overlapping roots don't produce duplicates
+    assert find_files([proj / "A", proj / "A" / "B"], "params.in.yaml") == [
+        proj / "A/B/C/params.in.yaml",
+        proj / "A/params.in.yaml",
     ]
