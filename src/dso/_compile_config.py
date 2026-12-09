@@ -12,7 +12,7 @@ import hiyapyco
 from ruamel.yaml import YAML, yaml_object
 
 from ._logging import log
-from ._util import check_project_roots, find_in_parent, get_dso_config_from_pyproject_toml, get_project_root
+from ._util import check_project_roots, find_files, find_in_parent, get_dso_config_from_pyproject_toml, get_project_root
 
 PARAMS_YAML_DISCLAIMER = dedent(
     """\
@@ -111,7 +111,7 @@ def _load_yaml_with_auto_adjusting_paths(
 def _get_list_of_configs_to_compile(paths: Sequence[Path], project_root: Path):
     """Find all files named params.in.yaml in `dir` and all subdirectories"""
     # Get all configs that are children of the current working directory
-    all_configs = {x for dir in paths for x in dir.glob("**/params.in.yaml")}
+    all_configs = set(find_files(paths, "params.in.yaml"))
     for c in all_configs:
         assert c.is_relative_to(project_root), "Config file not relative to project root"
 
