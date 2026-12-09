@@ -127,6 +127,7 @@ SKIP_DIRS = frozenset(
         ".ruff_cache",
         ".ipynb_checkpoints",
         ".Rproj.user",
+        ".nextflow",
     }
 )
 """Directories that are never searched for config files, because they only contain tool data (e.g. virtual
