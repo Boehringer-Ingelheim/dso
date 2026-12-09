@@ -10,6 +10,7 @@ from click.testing import CliRunner
 from ruamel.yaml import YAML
 
 from dso._compile_config import (
+    _destination,
     _get_list_of_configs_to_compile,
     _get_parent_configs,
     _load_yaml_with_auto_adjusting_paths,
@@ -48,23 +49,22 @@ def test_auto_adjusting_path(tmp_path, interpolate, relative):
                 """
             )
         )
-    with test_file.open("r") as f:
+    with _destination(destination):
         res = hiyapyco.load(
             str(test_file),
             method=hiyapyco.METHOD_MERGE,
             interpolate=interpolate,
             loader_callback=partial(
                 _load_yaml_with_auto_adjusting_paths,
-                destination=destination,
                 missing_path_warnings=set(),
                 relative=relative,
             ),
         )
 
-    ruamel = YAML()
-    with StringIO() as s:
-        ruamel.dump(res, s)
-        actual = s.getvalue()
+        ruamel = YAML()
+        with StringIO() as s:
+            ruamel.dump(res, s)
+            actual = s.getvalue()
 
     # using .split() to ignore differences in whitespace
     if relative:
