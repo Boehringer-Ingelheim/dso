@@ -18,8 +18,9 @@ def _filter_nested_dict(data: dict, keys: Collection[str]) -> dict:
     keys = sorted((x.split(".", maxsplit=1) for x in keys), key=lambda x: x[0])  # type: ignore
     for k, g in groupby(keys, lambda x: x[0]):
         g = list(g)
-        # if the key (without any sub-keys) is part of the group, we add the entire field
-        if [k] in g:
+        # if the key (without any sub-keys) is part of the group, we add the entire field.
+        # Lists that are referenced by index (e.g. `xxx.0`) are also added entirely, so that indices stay valid.
+        if [k] in g or isinstance(data[k], list):
             result[k] = data[k]
         # otherwise we call the function recursively on the sub-fields.
         else:
@@ -131,6 +132,9 @@ def get_config(stage: str, *, all: bool = False, skip_compile: bool = False) -> 
         log.info(
             f"Only including the following parameters which are listed in `dvc.yaml`: [green]{', '.join(keep_params)}"
         )
+
+        # dvc accepts both `xxx.0` and `xxx[0]` to reference list items. Normalize to the dot notation.
+        keep_params = {re.sub(r"\[\s*(\d+)\s*\]", r".\1", p) for p in keep_params}
 
         if is_matrix_stage:
             keep_params = {p for p in keep_params if not (p.startswith("item.") or p == "item")}

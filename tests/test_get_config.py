@@ -22,6 +22,10 @@ from dso.cli import dso_get_config
             ["xxx.yyy.zzz", "xxx.yyy.aaa"],
             {"xxx": {"yyy": {"zzz": 123, "aaa": 123}}},
         ),
+        # lists referenced by index are kept entirely, so that indices stay valid
+        ({"xxx": [1, 2, 3], "yyy": 123}, ["xxx.1"], {"xxx": [1, 2, 3]}),
+        ({"xxx": [1, 2, 3], "yyy": 123}, ["xxx.0", "xxx.2"], {"xxx": [1, 2, 3]}),
+        ({"xxx": {"yyy": [{"zzz": 1}], "aaa": 2}}, ["xxx.yyy.0.zzz"], {"xxx": {"yyy": [{"zzz": 1}]}}),
     ],
 )
 def test_get_nested_dict(data, keys, expected):
@@ -141,6 +145,39 @@ def test_get_config_order(dso_project):
     assert config["A1"] == ["C", "B", "A", "Z", "X"]
     assert list(config["Z1"]) == ["ZZ7", "ZZ3"]
     assert list(config["B1"]) == ["C", "A", "D", "B", "Z", "X"]
+
+
+def test_get_config_list_index(dso_project):
+    """Test that list items referenced by index (`${ files.0 }` or `${ files[0] }`) are supported, see #127"""
+    chdir(dso_project)
+    stage = dso_project / "mystage"
+    stage.mkdir()
+    (stage / "params.in.yaml").write_text(
+        dedent(
+            """\
+            files:
+              - !path input/A.txt
+              - !path input/B.txt
+            other: "rocket"
+            """
+        )
+    )
+
+    (stage / "dvc.yaml").write_text(
+        dedent(
+            """\
+            stages:
+               mystage01:
+                 deps:
+                   - ${ files.0 }
+                 outs:
+                   - ${ files[1] }
+                 cmd: "echo Hello World!"
+            """
+        )
+    )
+
+    assert get_config("mystage") == {"files": ["input/A.txt", "input/B.txt"]}
 
 
 def test_get_config_matrix(dso_project):
