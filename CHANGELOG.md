@@ -10,6 +10,12 @@ The format is based on [Keep a Changelog][], and this project adheres to
 
 ## Unreleased
 
+### Fixes
+
+- Fix that setting `dso.quarto` or `dso.quarto.watermark` to `null` (e.g. to opt out of settings inherited from a
+  parent `params.in.yaml`) makes `dso exec quarto` fail with an `AttributeError` and `dso.WatermarkedFile` fail with
+  a `TypeError`.
+
 ### Performance
 
 - Faster discovery of `params.in.yaml` files in `dso compile-config`: directories are scanned in parallel and

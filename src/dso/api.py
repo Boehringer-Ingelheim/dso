@@ -148,7 +148,9 @@ def WatermarkedFile(output_file: Path | str, **kwargs):
     output_file = Path(output_file)
     watermark_config = {}
     if CONFIG.dso_config is not None:
-        watermark_config.update(CONFIG.dso_config.get("quarto", {}).get("watermark", {}))
+        # `quarto` or `watermark` may be set to null, e.g. to opt out of a watermark inherited from a parent config
+        quarto_config = CONFIG.dso_config.get("quarto") or {}
+        watermark_config.update(quarto_config.get("watermark") or {})
 
     watermark_config.update(kwargs)
 

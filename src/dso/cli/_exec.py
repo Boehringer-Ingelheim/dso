@@ -48,7 +48,7 @@ def dso_exec_quarto(stage: str, skip_compile: bool = True):
     dso_config = params.get("dso", {})
     if dso_config is None:
         dso_config = {}
-    quarto_config = dso_config.get("quarto", {})
+    quarto_config = dso_config.get("quarto") or {}
     # before script is dso-specific - we retrieve and remove it from the quarto config
     before_script = quarto_config.pop("before_script", "") or ""
 
