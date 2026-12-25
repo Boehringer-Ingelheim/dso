@@ -82,3 +82,15 @@ def test_watermarked_file_no_config(quarto_stage, tmp_path):
 
     assert output_file.exists()
     assert output_file.stat().st_size > 0
+
+
+@pytest.mark.parametrize("dso_config", [{"quarto": None}, {"quarto": {"watermark": None}}])
+def test_watermarked_file_null_config(quarto_stage, tmp_path, dso_config):
+    """Test that a watermark (or the whole quarto config) set to null disables the watermark instead of failing."""
+    chdir(quarto_stage)
+    dso.api.CONFIG.dso_config = dso_config
+
+    output_file = tmp_path / "output.png"
+
+    with WatermarkedFile(output_file) as f:
+        assert Path(f) == output_file
