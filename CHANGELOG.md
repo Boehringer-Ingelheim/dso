@@ -10,6 +10,13 @@ The format is based on [Keep a Changelog][], and this project adheres to
 
 ## Unreleased
 
+### Fixes
+
+- `dso get-config` now supports list items referenced by index in `dvc.yaml` (`${ files.0 }` or `${ files[0] }`),
+  as dvc does. Previously this crashed with a `TypeError` or reported a parameter that is not in `params.yaml`.
+  The entire list is included in the output, so that indices stay valid.
+  ([#127](https://github.com/Boehringer-Ingelheim/dso/issues/127))
+
 ### Performance
 
 - Faster discovery of `params.in.yaml` files in `dso compile-config`: directories are scanned in parallel and
